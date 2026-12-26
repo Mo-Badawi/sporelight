@@ -13,7 +13,7 @@ function audio(){ if(!ac){const A=window.AudioContext||window.webkitAudioContext
 function beep(notes,step=.05,v=.07,at=0){ if(!ac)return;const t=at||ac.currentTime,o=ac.createOscillator(),n=ac.createGain();o.type='square';
   notes.forEach((f,i)=>o.frequency.setValueAtTime(f,t+i*step));const end=t+notes.length*step;
   n.gain.setValueAtTime(v,t);n.gain.setValueAtTime(v,end-.005);n.gain.linearRampToValueAtTime(0,end);o.connect(n);n.connect(master);o.start(t);o.stop(end+.01); }
-const sfx={jump:()=>beep([180,240,310,390],.03),bounce:()=>beep([150,260,190,340,240,480],.035),fire:()=>beep([620,420,260],.025),fly:()=>beep([660,880,1320],.05),
+const sfx={drop:()=>beep([300,220],.03),jump:()=>beep([180,240,310,390],.03),bounce:()=>beep([150,260,190,340,240,480],.035),fire:()=>beep([620,420,260],.025),fly:()=>beep([660,880,1320],.05),
   gem:()=>beep([990,1320],.06),pop:()=>beep([300,120,220,90],.035),dead:()=>beep([440,390,340,290,240,190,140,90],.06),lamp:()=>beep([440,550,660],.07),pod:()=>beep([330,440,390,520,460,620],.05),
   gate:()=>beep([330,415,494,622,494,659],.09),secret:()=>beep([523,784,622,932,784,1175],.08),life:()=>beep([660,990,660,990,1320],.07),over:()=>beep([330,311,262,247,196,185,147],.16),flap:()=>beep([95,120],.02,.035)};
 // A little loop written for this game
@@ -25,9 +25,9 @@ function music(){ if(!ac||ac.state!=='running'||state!=='play')return;
     nextBeat+=.15;beat++; } }
 
 // ---------- input ----------
-const inp={left:false,right:false,jump:false,fire:false}, kb={}, tp={};
-const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyX:'fire',KeyJ:'fire',KeyF:'fire'};
-const sync=()=>{for(const k in inp)inp[k]=!!(kb[k]||tp[k]);};
+const inp={left:false,right:false,down:false,jump:false,fire:false}, kb={}, tp={}, gp={};
+const KEYS={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowDown:'down',KeyS:'down',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyX:'fire',KeyJ:'fire',KeyF:'fire'};
+const sync=()=>{for(const k in inp)inp[k]=!!(kb[k]||tp[k]||gp[k]);};
 const heldKeys=new Set();
 const syncKeys=()=>{for(const k in inp)kb[k]=false;for(const c of heldKeys)kb[KEYS[c]]=true;sync();};
 addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey)return; audio();
@@ -46,7 +46,14 @@ function readTouches(e){ if(!e.target.closest||!e.target.closest('button,#menu')
 for(const n of ['touchstart','touchmove','touchend','touchcancel'])document.addEventListener(n,e=>{
   if(n==='touchstart'&&!touch)document.body.classList.add('touch'); if(n==='touchend')audio(); readTouches(e);},{passive:false});
 addEventListener('pointerup',audio); addEventListener('contextmenu',e=>e.preventDefault());
-const clearInput=()=>{heldKeys.clear();for(const k in inp)kb[k]=tp[k]=inp[k]=false;btns.forEach(b=>b.classList.remove('down'));};
+// Game controllers: stick or d-pad, A jump, X or B spore, Start pause
+let padBtn={};
+function readPad(){ const c=navigator.getGamepads&&[...navigator.getGamepads()].find(q=>q&&q.connected);if(!c)return;
+  const b=i=>!!(c.buttons[i]&&c.buttons[i].pressed),ax=c.axes[0]||0,ay=c.axes[1]||0,was=padBtn;padBtn={a:b(0),start:b(9)};
+  if(state==='play'){Object.assign(gp,{left:b(14)||ax<-.4,right:b(15)||ax>.4,down:b(13)||ay>.6,jump:b(0),fire:b(1)||b(2)});sync();if(padBtn.start&&!was.start)pause();}
+  else if(padBtn.a&&!was.a){const m=document.querySelector('#mButtons .main');if(m)m.click();}
+  else if(padBtn.start&&!was.start&&state==='pause')resume(); }
+const clearInput=()=>{heldKeys.clear();for(const k in inp)kb[k]=tp[k]=gp[k]=inp[k]=false;btns.forEach(b=>b.classList.remove('down'));};
 addEventListener('blur',()=>state==='play'&&pause());
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play')pause();if(ac)ac.suspend();}else if(ac)ac.resume();});
 
@@ -54,18 +61,19 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==
 const RW=320,RH=192,LIVES=5,EXTRA=5000;
 let state='menu',cur=0,L,p,t=0,clock=0,flies,gems,foes,shots,bits=[],lamps,pods,chest,fakes,respawn,dying=0,face=1,cool=0,deaths=0,gate=false,cam={x:0,y:0},hintT=0,shake=0,freeze=0;
 let run={score:0,lives:LIVES,next:EXTRA,base:0};
+const lvl=i=>i<0?TUTORIAL:LEVELS[i];
 const mid=c=>({x:c[0]*T+8,y:c[1]*T+8});
-function load(i){ cur=i;const d=LEVELS[i];L=buildLevel(d);p=newPlayer(d.start);respawn=d.start;t=clock=deaths=dying=cool=freeze=shake=0;face=1;gate=false;shots=[];bits=[];
+function load(i){ cur=i;const d=lvl(i);L=buildLevel(d);p=newPlayer(d.start);respawn=d.start;t=clock=deaths=dying=cool=freeze=shake=0;face=1;gate=false;shots=[];bits=[];
   flies=d.flies.map(mid);gems=(d.gems||[]).map(mid);lamps=(d.lamps||[]).map(c=>({c,on:false}));
   pods=(d.pods||[]).map(c=>({...mid(c),taken:false}));chest=d.chest?mid(d.chest):null;fakes=(d.fake||[]).map(f=>({f,open:false}));
   foes=(d.foes||[]).map(([kind,x,y,r],n)=>({kind,x:x*T+8,y:y*T+8,x0:x*T+8,y0:y*T+8,r:r*T,dir:-1,n}));
   setRoom(); }
-function say(s,time=150){$('hint').textContent=s;$('hint').classList.add('on');hintT=time;}
-function start(i){ clearInput();load(i);run.base=run.score;state='play';$('menu').hidden=true;$('hud').hidden=false;$('time').textContent='0:00.0';say(LEVELS[i].hint,330);hud(); }
+function say(s,time=150){if(cur<0)return;$('hint').textContent=s;$('hint').classList.add('on');hintT=time;}
+function start(i){ clearInput();load(i);run.base=run.score;state='play';$('menu').hidden=true;$('hud').hidden=false;$('time').textContent='0:00.0';$('hint').classList.remove('on');say(lvl(i).hint,330);hud();setStep(i<0?0:-1); }
 function newRun(i){ run={score:0,lives:LIVES,next:EXTRA,base:0};start(i); }
 // Restarting a cave costs a life and gives back the points earned in it
-function restart(){ run.score=run.base;if(--run.lives<=0)return gameOver();start(cur); }
-function points(n){ run.score+=n;while(run.score>=run.next){run.next+=EXTRA;run.lives++;sfx.life();say('Extra life!');} }
+function restart(){ if(cur<0)return start(cur); run.score=run.base;if(--run.lives<=0)return gameOver();start(cur); }
+function points(n){ if(cur<0)return; run.score+=n;while(run.score>=run.next){run.next+=EXTRA;run.lives++;sfx.life();say('Extra life!');} }
 function record(){ const best=run.score>save.hi;if(best)save.hi=run.score;store();return best; }
 function gameOver(){ const best=record();state='over';sfx.over();
   menu('GAME OVER',`Score ${run.score}${best&&run.score?', a new high score!':'. High score '+save.hi+'.'} Caves you unlocked stay open.`,[['Try again',()=>newRun(cur)],['Title',title]],false); }
@@ -78,10 +86,10 @@ function flipRoom(){ const x=p.x+5-cam.x,y=p.y+7-cam.y,ox=cam.x,oy=cam.y;
   if(cam.x!==ox||cam.y!==oy){freeze=9;shots=[];bits=[];} }
 const inRoom=o=>o.x>cam.x&&o.x<cam.x+RW&&o.y>cam.y&&o.y<cam.y+RH;
 function burst(x,y,col,n=10,s=2){for(let i=0;i<n;i++){const a=Math.random()*TAU,v=Math.random()*s;bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.5,l:14+Math.random()*18,col});}}
-function die(){ if(dying)return;dying=55;deaths++;run.lives--;shake=8;sfx.dead();burst(p.x+5,p.y+7,12,22,3);hud(); }
+function die(){ if(dying)return;dying=55;deaths++;if(cur>=0)run.lives--;if(navigator.vibrate)navigator.vibrate(60);shake=8;sfx.dead();burst(p.x+5,p.y+7,12,22,3);hud(); }
 const near=(o,rx,ry)=>Math.abs(p.x+5-o.x)<rx&&Math.abs(p.y+7-o.y)<ry;
 const fmt=f=>{const s=f/60;return (s/60|0)+':'+(s%60).toFixed(1).padStart(4,'0');};
-function hud(){const d=LEVELS[cur];$('score').textContent=String(run.score).padStart(6,'0');$('lives').textContent='Pim x'+run.lives;$('flies').textContent='✦'+(d.flies.length-flies.length)+'/'+d.flies.length;$('gems').textContent='◆'+(d.gems.length-gems.length)+'/'+d.gems.length;
+function hud(){const d=lvl(cur);$('score').textContent=String(run.score).padStart(6,'0');$('lives').textContent=cur<0?'Practice':'Pim x'+run.lives;$('flies').textContent='✦'+(d.flies.length-flies.length)+'/'+d.flies.length;$('gems').textContent='◆'+(d.gems.length-gems.length)+'/'+d.gems.length;
   $('fuel').style.visibility=p.fuel>0?'visible':'hidden';$('fuel').firstChild.style.width=p.fuel/FUEL*100+'%';}
 function tick(){
   if(freeze){freeze--;return;}
@@ -104,10 +112,12 @@ function tick(){
     hud();
     if(!flies.length&&!gate){gate=true;sfx.gate();say('The moon gate is awake!');}
     for(const l of lamps)if(!l.on&&near(mid(l.c),12,16)){l.on=true;respawn=l.c;sfx.lamp();burst(l.c[0]*T+8,l.c[1]*T,6);}
-    const d=LEVELS[cur];
+    const d=lvl(cur);
     if(d.warp&&p.ground&&near(mid(d.warp),8,14))return warp();
-    if(gate&&p.ground&&near(mid(d.exit),10,14))return win();
+    if(gate&&p.ground&&near(mid(d.exit),10,14))return cur<0?graduate():win();
     flipRoom();
+    if(cur<0){if(p.fuel<=0&&p.ground)for(const o of pods)o.taken=false; // never stuck without a pod
+      if(step>=0&&step<STEPS.length&&STEPS[step].done()){sfx.lamp();setStep(step+1);}}
   }
   for(const f of foes){
     if(f.kind==='beetle'){f.x+=f.dir*.6;if(Math.abs(f.x-f.x0)>f.r)f.dir=f.x>f.x0?-1:1;}
@@ -122,26 +132,56 @@ function tick(){
   }
   shots=shots.filter(s=>s.l>0);
 }
+// ---------- practice cave ----------
+const past=x=>p.x>x*T;
+const STEPS=[
+ {say:'Walk right',keys:['→','D'],pad:'right',done:()=>past(9)},
+ {say:'Now walk left',keys:['←','A'],pad:'left',done:()=>p.x<4*T||past(15)},
+ {say:'Jump onto the tall rock. Hold it longer to jump higher',keys:['Space','↑','W'],pad:'jump',done:()=>past(11.5)&&p.ground&&p.y<7*T||past(15)},
+ {say:'Cross the pit: jump, then keep holding to glide',keys:['Space'],pad:'jump',done:()=>past(24)&&p.ground},
+ {say:'Throw a spore at the beetle. Never touch it!',keys:['X','J','F'],pad:'fire',done:()=>!foes.length||past(36)},
+ {say:'Climb onto the thin ledge, then press down to drop through',keys:['↓','S'],pad:'down',done:()=>past(36)&&p.y>7*T},
+ {say:'Grab the flight pod. Jump, then press jump AGAIN in the air and hold to fly across',keys:['Space','Space'],then:true,pad:'jump',done:()=>past(59)},
+ {say:'Catch the firefly. Catching them all wakes the moon gate',keys:[],done:()=>gate},
+ {say:'The gate is awake! Walk into it to finish',keys:['→'],pad:'right',done:()=>false}];
+const PADNAME={left:'◀',right:'▶',down:'▼',jump:'Jump',fire:'Spore'};
+let step=-1;
+function setStep(n){ step=n;const box=$('tut'),q=STEPS[n];box.hidden=!q;btns.forEach(b=>b.classList.toggle('show',!!q&&b.dataset.k===q.pad));if(!q)return;
+  const onTouch=document.body.classList.contains('touch'),names=onTouch?(q.pad?(q.then?[PADNAME[q.pad],PADNAME[q.pad]]:[PADNAME[q.pad]]):[]):q.keys;
+  box.replaceChildren();const count=document.createElement('small');count.textContent=`${n+1}/${STEPS.length}`;box.append(count);
+  names.forEach((k,i)=>{if(i)box.append(q.then?' then ':' or ');const e=document.createElement('kbd');e.textContent=k;box.append(e);});
+  const s=document.createElement('span');s.textContent=q.say;box.append(s); }
+function tutorial(){run={score:0,lives:LIVES,next:EXTRA,base:0};start(-1);}
+function graduate(){ sfx.gate();state='won';save.tut=true;store();setStep(-1);
+  menu("YOU'RE READY!",'That is every move Pim knows. In the real caves you have 5 lives, and pits, thorns and enemies each cost one. Watch for odd dots on the walls...',[['Start cave 1',()=>newRun(0)],['Practise again',tutorial],['Title',title]],false); }
+function help(back){ menu('CONTROLS','',[['Back',back],['Play tutorial',tutorial]],false);
+  const rows=[['Move','← → or A D','◀ ▶'],['Jump','Space, ↑ or W','Jump'],['Glide','Hold jump while falling','Hold Jump'],['Drop through thin ledge','↓ or S','▼'],['Throw spore','X, J or F','Spore'],['Fly (needs a pod)','Jump again in the air, hold','Same'],['Pause','Esc or P','II'],['Restart / sound','R / M','Pause menu']];
+  const tb=document.createElement('table');[['Action','PC','Phone'],...rows].forEach((r,i)=>{const tr=tb.insertRow();r.forEach(c=>{const e=document.createElement(i?'td':'th');e.textContent=c;tr.append(e);});});
+  $('mHelp').append(tb);$('keys').textContent='Controller: stick or d-pad, A jump, X spore, Start pause.'; }
 function warp(){ sfx.secret();const to=cur+2;save.open=Math.max(save.open,to+1);store();start(to);say('Shortcut! You tumble out in cave '+(to+1)+'.',240); }
 function win(){ sfx.gate();state='won';const b=save.best[cur],rec=b===undefined||clock<b;if(rec)save.best[cur]=clock;
-  const last=cur===LEVELS.length-1,total=LEVELS[cur].gems.length,bonus=Math.max(0,3000-Math.floor(clock/60)*25);points(bonus);
+  const last=cur===LEVELS.length-1,total=lvl(cur).gems.length,bonus=Math.max(0,3000-Math.floor(clock/60)*25);points(bonus);
   save.open=Math.max(save.open,Math.min(LEVELS.length,cur+2));record();
   menu(last?'YOU LIT THE CAVE!':'GATE CROSSED',(last?'Every light is home. ':'')+`Score ${run.score}. Time bonus ${bonus}. Time ${fmt(clock)}${rec?' (new best)':''}. Gems ${total-gems.length}/${total}. Secret ${chest?'still hidden':'found'}.`,
    last?[['Back to title',title]]:[['Next cave',()=>start(cur+1)],['Title',title]],false); }
 
 // ---------- menus ----------
 function mute(){save.mute=!save.mute;store();if(master)master.gain.value=save.mute?0:.5;const b=$('muteBtn');if(b)b.textContent=save.mute?'Sound: off':'Sound: on';}
-function menu(h,txt,buttons,levels){ clearInput();$('menu').hidden=false;$('hud').hidden=true;$('hint').classList.remove('on');$('mTitle').textContent=h;$('mText').textContent=txt;
+function menu(h,txt,buttons,levels){ clearInput();$('menu').hidden=false;$('hud').hidden=true;$('hint').classList.remove('on');$('tut').hidden=true;$('mHelp').replaceChildren();$('mTitle').textContent=h;$('mText').textContent=txt;
   const box=$('mButtons');box.replaceChildren();
   buttons.forEach(([label,fn],i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{audio();fn();};if(!i)b.className='main';if(label.startsWith('Sound'))b.id='muteBtn';box.append(b);if(!i)b.focus({preventScroll:true});});
   const lv=$('mLevels');lv.replaceChildren();
   if(levels)LEVELS.forEach((d,i)=>{const b=document.createElement('button'),s=document.createElement('small');b.textContent=i+1;s.textContent=save.best[i]!==undefined?fmt(save.best[i])+(save.secrets[i]?'★':''):i<save.open?'open':'locked';b.setAttribute('aria-label',`Cave ${i+1}, ${d.name}, ${s.textContent}`);b.append(s);b.disabled=i>=save.open;b.onclick=()=>{audio();newRun(i);};lv.append(b);});
-  $('keys').textContent=document.body.classList.contains('touch')?'Hold Jump in the air to glide. Best with the phone sideways.':'Move: arrows or A/D · Jump and glide: Space · Spore: X · Pause: Esc · Restart: R'; }
+  $('keys').textContent=document.body.classList.contains('touch')?'Hold Jump in the air to glide. Best with the phone sideways.':'← → move · Space jump, hold to glide · ↓ drop · X spore · Esc pause'; }
 const soundBtn=()=>[save.mute?'Sound: off':'Sound: on',mute];
-function title(){if(run.score)record();run.score=0;state='menu';load(Math.min(save.open,LEVELS.length)-1);
-  menu('SPORELIGHT',`The cave has gone dark. Guide Pim the mushroom, gather the fireflies and wake the moon gates. High score ${save.hi}.`,[[save.open>1?'Continue':'Play',()=>newRun(Math.min(save.open,LEVELS.length)-1)],soundBtn()],true);}
-function pause(){state='pause';menu('PAUSED',`Cave ${cur+1}: ${LEVELS[cur].name}`,[['Resume',resume],['Restart (costs a life)',restart],['Title',title],soundBtn()],false);}
-function resume(){clearInput();state='play';$('menu').hidden=true;$('hud').hidden=false;}
+const root=document.documentElement;
+const fullBtn=()=>root.requestFullscreen?[['Full screen',()=>document.fullscreenElement?document.exitFullscreen():root.requestFullscreen().catch(()=>{})]]:[];
+function title(){if(run.score)record();run.score=0;state='menu';load(Math.min(save.open,LEVELS.length)-1);setStep(-1);
+  const go=()=>newRun(Math.min(save.open,LEVELS.length)-1),fresh=!save.tut&&save.open<2;
+  menu('SPORELIGHT',`The cave has gone dark. Guide Pim the mushroom, gather the fireflies and wake the moon gates. High score ${save.hi}.`,
+   [...(fresh?[['Learn to play',tutorial],['Skip to cave 1',go]]:[[save.open>1?'Continue':'Play',go],['Tutorial',tutorial]]),['Controls',()=>help(title)],soundBtn(),...fullBtn()],true);}
+function pause(){state='pause';menu('PAUSED',cur<0?'Practice cave':`Cave ${cur+1}: ${lvl(cur).name}`,[['Resume',resume],[cur<0?'Restart tutorial':'Restart (costs a life)',restart],['Controls',()=>help(pause)],['Title',title],soundBtn()],false);}
+function resume(){clearInput();state='play';$('menu').hidden=true;$('hud').hidden=false;if(cur<0)setStep(step);}
 $('pauseBtn').onclick=()=>state==='play'&&pause();
 
 // ---------- drawing: a 320x192 screen in 16 colours ----------
@@ -155,10 +195,10 @@ function rock(x,y,th){ const X=x*T,Y=y*T,s=x*13+y*71;px(th[0],X,Y,T,T);
   if(tileAt(L,x-1,y)===0&&x>0&&!covered(x-1,y))px(th[1],X,Y,2,T);if(tileAt(L,x+1,y)===0&&x<L.w-1&&!covered(x+1,y))px(th[1],X+T-2,Y,2,T); }
 // Secret rooms look like plain rock until Pim walks into them
 const boxed=(q,x,y)=>x>=q[0]&&x<q[0]+q[2]&&y>=q[1]&&y<q[1]+q[3];
-const covered=(x,y)=>fakes.some(q=>!q.open)&&(LEVELS[cur].air||[]).some(q=>boxed(q,x,y));
+const covered=(x,y)=>fakes.some(q=>!q.open)&&(lvl(cur).air||[]).some(q=>boxed(q,x,y));
 function ring(x,y,r,c,w){ for(let a=0;a<64;a++){const q=a/64*TAU;px(c,x+Math.cos(q)*r-w/2,y+Math.sin(q)*r-w/2,w,w);} }
 function draw(now){
-  const d=LEVELS[cur],th=THEMES[cur];g.imageSmoothingEnabled=false;g.setTransform(1,0,0,1,0,0);px(0,0,0,RW,RH);
+  const d=lvl(cur),th=THEMES[Math.max(0,cur)];g.imageSmoothingEnabled=false;g.setTransform(1,0,0,1,0,0);px(0,0,0,RW,RH);
   const seed=cam.x/16+cam.y;
   for(let i=0;i<40;i++){const h=8+rnd(i+seed)*34;px(th[4],i*8,0,8,h);if(rnd(i*5+seed)>.5)px(th[4],i*8+2,h,4,6);}
   for(let i=0;i<26;i++)px(th[4],rnd(i*3+seed)*RW,60+rnd(i*7+seed)*120,2,2);
@@ -188,10 +228,14 @@ function draw(now){
   if(!dying){const x=p.x+5,y=p.y+PH; if(p.flying){spr('pod',x-face*2,y-20);spr('glide',x,y-11,face<0);}
     else if(p.glide)spr('glide',x,y-11,face<0);else spr(p.ground&&Math.abs(p.vx)>.3?(t%12<6?'run1':'run2'):'idle',x,y-13,face<0);}
   for(const b of bits)px(b.col,b.x-1,b.y-1,2,2);
+  // blinking arrow towards the gate, or the nearest firefly when none is on screen
+  if(state==='play'&&now%900<600){const q=gate?mid(d.exit):flies.some(inRoom)?null:flies.reduce((a,f)=>!a||Math.hypot(f.x-p.x,f.y-p.y)<Math.hypot(a.x-p.x,a.y-p.y)?f:a,null);
+    if(q&&!inRoom(q)){const c=gate?12:6,r=q.x>=cam.x+RW,l=q.x<=cam.x,up=q.y<=cam.y;
+      for(let i=0;i<7;i++){if(r||l)px(c,cam.x+(r?RW-12+i:12-i),cam.y+96-7+i,1,14-i*2);else px(c,cam.x+160-7+i,cam.y+(up?28-i:RH-12+i),14-i*2,1);}}}
 }
 
 let last=0,acc=0;
-function frame(now){requestAnimationFrame(frame);acc+=Math.min(100,now-last);last=now;music();
+function frame(now){requestAnimationFrame(frame);acc+=Math.min(100,now-last);last=now;music();readPad();
   while(acc>=1000/60){acc-=1000/60;if(state==='play')tick();else if(state==='menu')t++;}
   draw(now);}
 title();requestAnimationFrame(frame);

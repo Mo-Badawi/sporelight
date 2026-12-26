@@ -53,3 +53,17 @@ button:focus-visible{outline:3px solid #f0803c;outline-offset:2px}
 .touch #pad{opacity:.8}
 .touch .k{background:#1c234040}.touch .k.big{background:#2a5c4c55}.touch .k.alt{background:#7a523855}
 .touch .k.down{background:#fff1d066;color:#fff1d0}}
+/* Down button: a wide bar under the arrows */
+.touch .group.moves{flex-direction:row;flex-wrap:wrap;width:calc(2*min(24vw,130px) + 8px)}
+.touch .k.down-key{width:100%;height:min(15vw,76px);font-size:24px}
+.touch .k.show{border-color:#ffd45a;animation:blink .7s steps(2) infinite}
+@keyframes blink{50%{box-shadow:0 0 0 5px #ffd45a}}
+@media(orientation:landscape){.touch .group.moves{width:calc(2*min(11vw,120px) + 8px)}.touch .k.down-key{width:100%;height:min(16vh,70px)}}
+/* Tutorial prompt */
+#tut{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(620px,94%);background:#0a0a14e6;border:3px solid #ffd45a;padding:7px 12px;text-align:center;font-size:16px;line-height:1.7;pointer-events:none}
+#tut small{color:#a9b8dc;margin-right:8px}#tut span{margin-left:8px}
+kbd{font:inherit;display:inline-block;min-width:28px;padding:0 8px;line-height:1.5;background:#fff1d0;color:#0a0a14;border-bottom:4px solid #f0803c}
+#mHelp table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;text-align:left}
+#mHelp th{color:#ffd45a}#mHelp td,#mHelp th{padding:4px 6px;border-bottom:1px solid #6a74a8}#mHelp td:first-child{color:#4fd6c4}
+@media(max-height:430px){#mButtons{gap:6px}#mButtons button{min-height:44px;padding:6px 12px}#mHelp table{margin-top:4px;font-size:13px}#mHelp td,#mHelp th{padding:1px 6px}#tut{font-size:14px;padding:3px 10px}}
+@media(prefers-reduced-motion:reduce){.touch .k.show{animation:none;box-shadow:0 0 0 5px #ffd45a}}

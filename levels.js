@@ -33,7 +33,7 @@ const LEVELS = [
  solids:[[42,0,6,4],[0,11,22,2],[26,11,16,2],[47,11,17,2],[10,9,2,2],[17,8,2,3],[34,8,3,3],[52,9,2,2],[57,8,1,3]],plats:[[12,6,3],[29,6,3],[38,5,3]],thorns:[[19,10,2],[37,10,2]],
  springs:[[50,10]],flies:[[13,4],[24,7],[30,4],[39,3],[50,4],[57,6]],gems:[[7,10],[18,6],[35,6],[44,8]],lamps:[[26,10],[48,10]],
  foes:[['vine',16,10,-1],['vine',33,10,-1],['beetle',40,10,1],['vine',56,10,-1],['moth',44,6,2]]},
-{name:'Rootwell Climb',hint:'Up, up, up. Falling is only embarrassing.',w:33,h:32,hue:20,start:[3,29],exit:[21,3],
+{name:'Rootwell Climb',hint:'Up, up, up! Press down to drop through thin ledges.',w:33,h:32,hue:20,start:[3,29],exit:[21,3],
  air:[[26,28,5,2]],fake:[[25,28,1,2]],chest:[29,29],
  solids:[[26,0,7,32],[0,30,26,2],[0,0,1,30],[25,0,1,30],[7,27,3,3],[1,18,5,1],[17,12,8,1],[17,4,8,1]],plats:[[12,25,4],[18,23,5],[12,20,4],[8,16,4],[13,14,3],[8,9,4],[1,7,4]],thorns:[[12,29,5]],
  springs:[[22,22]],movers:[[7,22,3,0,-4]],updrafts:[[12,3,4,7]],
@@ -46,4 +46,8 @@ const LEVELS = [
  flies:[[10,5],[17,9],[29,4],[35,7],[44,6],[56,7],[61,5],[67,4],[75,6]],gems:[[4,12],[25,8],[48,7],[72,8],[78,12]],lamps:[[20,12],[33,8],[53,12],[65,12]],
  foes:[['beetle',11,12,2],['moth',22,8,2],['beetle',35,8,1],['moth',48,6,2],['vine',68,12,-1],['beetle',78,12,1]]}
 ];
-if (typeof module!=='undefined') module.exports=LEVELS;
+// The practice cave: one move per section, no lives lost, no score.
+const TUTORIAL={name:'Practice cave',hint:'',w:79,h:12,hue:0,start:[6,9],exit:[73,9],
+ solids:[[0,10,18,2],[12,7,3,3],[24,10,23,2],[35,7,1,3],[39,0,1,8],[59,10,20,2]],plats:[[36,7,3]],
+ flies:[[64,7]],gems:[[68,9]],lamps:[[16,9],[25,9],[41,9],[60,9]],pods:[[44,9]],foes:[['beetle',31,9,2]]};
+if (typeof module!=='undefined') {module.exports=LEVELS;LEVELS.TUTORIAL=TUTORIAL;}

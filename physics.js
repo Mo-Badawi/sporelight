@@ -21,7 +21,7 @@ function hitsSolid(L,x,y){
     for(let i=Math.floor(x/T);i<=Math.floor((x+PW-.01)/T);i++) if(tileAt(L,i,j)===1)return true;
   return false;
 }
-// Returns '', 'jump', 'bounce' or 'dead'
+// Returns '', 'jump', 'drop', 'bounce' or 'dead'
 function stepPlayer(L,p,inp,t){
   let ev='';
   if(p.on>=0){const a=moverAt(L.movers[p.on],t-1),b=moverAt(L.movers[p.on],t);
@@ -34,6 +34,9 @@ function stepPlayer(L,p,inp,t){
   p.coyote=p.ground?6:Math.max(0,p.coyote-1);
   if(p.buf&&p.coyote){p.vy=JUMP;p.buf=p.coyote=0;p.cut=true;ev='jump';}
   if(p.cut&&!inp.jump&&p.vy<-2){p.vy*=.5;p.cut=false;}
+  // Down drops through a thin ledge, but only if no solid rock is underfoot
+  if(inp.down&&p.ground&&p.on<0){const ty=Math.floor((p.y+PH+1)/T),a=tileAt(L,Math.floor(p.x/T),ty),b=tileAt(L,Math.floor((p.x+PW-.01)/T),ty);
+    if(a!==1&&b!==1&&(a===2||b===2)){p.y+=1;p.coyote=p.buf=0;ev='drop';}}
   p.vy=Math.min(6,p.vy+GRAV);
   p.glide=!!inp.jump&&p.vy>0&&!p.ground;
   const cx=Math.floor((p.x+PW/2)/T), cy=Math.floor((p.y+PH/2)/T);
