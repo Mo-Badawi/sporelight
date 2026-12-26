@@ -1,5 +1,7 @@
 # Sporelight
 
+**▶ Play: https://mo-badawi.github.io/sporelight/**
+
 A small browser platformer for phone and PC. Guide Pim the mushroom through eight dark caves, gather the fireflies and wake the moon gates. Pixel art in 16 colours, one screen at a time, five lives.
 
 | Action | PC | Phone |
