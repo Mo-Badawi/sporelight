@@ -37,3 +37,19 @@ p{margin:8px 0 14px;line-height:1.4;font-size:15px}
 button:focus-visible{outline:3px solid #f0803c;outline-offset:2px}
 #keys{font-size:13px;color:#a9b8dc;margin:12px 0 0}
 @media(max-height:430px){.panel{max-width:620px;padding:8px 12px}h1{font-size:26px}p{margin:3px 0 7px;font-size:14px}#mLevels{grid-template-columns:repeat(8,1fr);margin-top:8px;gap:5px}#keys{margin-top:6px}}
+/* Phone buttons: sized from the screen, with Spore stacked above Jump */
+.touch #pad{align-items:flex-end;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+.touch .group{gap:8px}
+.touch .group:last-child{flex-direction:column;align-items:flex-end}
+.touch .k{width:min(24vw,130px);height:min(28vw,140px);font-size:34px}
+.touch .k.big{width:min(32vw,170px);height:min(30vw,150px);font-size:22px}
+.touch .k.alt{width:min(32vw,170px);height:min(19vw,96px);font-size:18px}
+@media(orientation:landscape){
+.touch #pad{opacity:.65;padding-left:max(6px,calc(env(safe-area-inset-left) - 14px));padding-right:max(6px,calc(env(safe-area-inset-right) - 14px));padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.touch .k{width:min(11vw,120px);height:min(30vh,130px)}
+.touch .k.big{width:min(14vw,150px);height:min(32vh,140px)}
+.touch .k.alt{width:min(14vw,150px);height:min(22vh,100px)}}
+@media(orientation:landscape){
+.touch #pad{opacity:.8}
+.touch .k{background:#1c234040}.touch .k.big{background:#2a5c4c55}.touch .k.alt{background:#7a523855}
+.touch .k.down{background:#fff1d066;color:#fff1d0}}
